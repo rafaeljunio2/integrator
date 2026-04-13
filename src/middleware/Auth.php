@@ -30,7 +30,9 @@ class Auth
 
     public static function setSession(array $user): void
     {
-        session_regenerate_id(true);
+        // false = não apaga o arquivo de sessão antigo imediatamente,
+        // evitando race condition entre PHP-FPM e Nginx no Docker.
+        session_regenerate_id(false);
         $_SESSION['user_id']   = $user['id'];
         $_SESSION['user_name'] = $user['name'];
         $_SESSION['user_role'] = $user['role'];
