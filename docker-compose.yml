@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ./docker/php
+    container_name: integrator_app
+    environment:
+      DB_HOST: db
+      DB_NAME: integrator
+      DB_USER: integrator
+      DB_PASSWORD: integrator
+    volumes:
+      - .:/var/www/html
+    networks:
+      - integrator_network
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    container_name: integrator_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - integrator_network
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.0
+    container_name: integrator_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: integrator
+      MYSQL_USER: integrator
+      MYSQL_PASSWORD: integrator
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"
+    networks:
+      - integrator_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 20s
+      retries: 10
+
+networks:
+  integrator_network:
+    driver: bridge
+
+volumes:
+  db_data:
